@@ -1,0 +1,9 @@
+mediapipe
+opencv-python
+mistralai
+deepface
+requests
+numpy
+pyttsx3
+SpeechRecognition
+pillow

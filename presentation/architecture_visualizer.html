@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ER Zero Latency | System Architecture v3.0</title>
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0b0c10;
+            --panel-bg: rgba(20, 22, 28, 0.6);
+            --neon-cyan: #00f3ff;
+            --neon-red: #ff003c;
+            --neon-pink: #ff00ff;
+            --text-main: #e0e6ed;
+            --glass-border: rgba(0, 243, 255, 0.2);
+            --glass-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
+            --glass-blur: blur(12px);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: 'Share Tech Mono', monospace;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            background-image:
+                radial-gradient(circle at 15% 50%, rgba(0, 243, 255, 0.05), transparent 25%),
+                radial-gradient(circle at 85% 30%, rgba(255, 0, 60, 0.05), transparent 25%),
+                linear-gradient(rgba(11, 12, 16, 0.9) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(11, 12, 16, 0.9) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 30px 30px, 30px 30px;
+        }
+
+        /* Glassmorphism panel */
+        .glass-panel {
+            background: var(--panel-bg);
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+            border: 1px solid var(--glass-border);
+            box-shadow: var(--glass-shadow);
+            border-radius: 12px;
+        }
+
+        header {
+            display: flex;
+            align-items: center;
+            padding: 20px 40px;
+            border-bottom: 1px solid var(--glass-border);
+            background: rgba(11, 12, 16, 0.85);
+            z-index: 10;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+        }
+
+        .logo-container {
+            position: relative;
+            width: 70px;
+            height: 70px;
+            margin-right: 25px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .neon-ring {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 2px dashed var(--neon-cyan);
+            animation: rotate 12s linear infinite;
+            box-shadow: 0 0 10px var(--neon-cyan), inset 0 0 10px var(--neon-cyan);
+        }
+
+        .logo {
+            width: 45px;
+            height: 45px;
+            object-fit: contain;
+            z-index: 2;
+        }
+
+        @keyframes rotate {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            color: var(--neon-cyan);
+            text-shadow: 0 0 10px rgba(0, 243, 255, 0.6);
+            letter-spacing: 3px;
+            text-transform: uppercase;
+        }
+
+        main {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+            position: relative;
+        }
+
+        .pipeline-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 1100px;
+            margin-bottom: 80px;
+        }
+
+        .pipeline-container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: relative;
+            z-index: 2;
+        }
+
+        /* Connecting lines */
+        .pipeline-line {
+            position: absolute;
+            top: 50%;
+            left: 5%;
+            right: 5%;
+            height: 4px;
+            background: rgba(0, 243, 255, 0.15);
+            transform: translateY(-50%);
+            z-index: 1;
+            border-radius: 2px;
+            overflow: hidden;
+            box-shadow: 0 0 8px rgba(0, 243, 255, 0.1);
+        }
+
+        .data-pulse {
+            position: absolute;
+            top: 0;
+            left: -150px;
+            height: 100%;
+            width: 150px;
+            background: linear-gradient(90deg, transparent, rgba(0, 243, 255, 0.8), transparent);
+            filter: drop-shadow(0 0 12px var(--neon-cyan));
+            animation: pulse-travel 2.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+        }
+
+        @keyframes pulse-travel {
+            0% {
+                left: -150px;
+            }
+
+            100% {
+                left: 100%;
+            }
+        }
+
+        .node {
+            position: relative;
+            width: 200px;
+            height: 200px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 2;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            text-align: center;
+            padding: 20px;
+            background: linear-gradient(135deg, rgba(20, 22, 28, 0.8), rgba(11, 12, 16, 0.9));
+        }
+
+        .node::before {
+            content: '';
+            position: absolute;
+            top: -1px;
+            left: -1px;
+            right: -1px;
+            bottom: -1px;
+            border-radius: inherit;
+            background: linear-gradient(45deg, transparent, rgba(0, 243, 255, 0.3), transparent);
+            z-index: -1;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .node:hover {
+            transform: translateY(-15px);
+            border-color: var(--neon-cyan);
+            box-shadow: 0 10px 30px rgba(0, 243, 255, 0.2), inset 0 0 20px rgba(0, 243, 255, 0.15);
+        }
+
+        .node:hover::before {
+            opacity: 1;
+        }
+
+        /* Hover breathing animation */
+        @keyframes breathe {
+            0% {
+                box-shadow: 0 10px 30px rgba(0, 243, 255, 0.2), inset 0 0 20px rgba(0, 243, 255, 0.15);
+                border-color: rgba(0, 243, 255, 0.6);
+            }
+
+            50% {
+                box-shadow: 0 15px 40px rgba(0, 243, 255, 0.5), inset 0 0 30px rgba(0, 243, 255, 0.3);
+                border-color: rgba(0, 243, 255, 1);
+            }
+
+            100% {
+                box-shadow: 0 10px 30px rgba(0, 243, 255, 0.2), inset 0 0 20px rgba(0, 243, 255, 0.15);
+                border-color: rgba(0, 243, 255, 0.6);
+            }
+        }
+
+        .node:hover {
+            animation: breathe 2s infinite alternate;
+        }
+
+        .node-icon {
+            width: 54px;
+            height: 54px;
+            margin-bottom: 20px;
+            color: var(--neon-cyan);
+            filter: drop-shadow(0 0 8px rgba(0, 243, 255, 0.8));
+            transition: all 0.3s ease;
+        }
+
+        .node:hover .node-icon {
+            transform: scale(1.15);
+            filter: drop-shadow(0 0 15px rgba(0, 243, 255, 1));
+        }
+
+        .node-title {
+            font-size: 1.1rem;
+            font-weight: bold;
+            letter-spacing: 1.5px;
+            color: #fff;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
+        }
+
+        /* Description Panel */
+        .info-panel {
+            position: absolute;
+            bottom: -60px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            width: 800px;
+            min-height: 180px;
+            padding: 40px 30px 30px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s ease, transform 0.4s ease;
+            z-index: 20;
+            display: flex;
+            background: rgba(11, 12, 16, 0.95);
+        }
+
+        .info-panel.active {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+            pointer-events: auto;
+        }
+
+        /* Terminal styling */
+        .terminal-header {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 30px;
+            background: rgba(0, 243, 255, 0.15);
+            border-bottom: 1px solid var(--glass-border);
+            display: flex;
+            align-items: center;
+            padding: 0 15px;
+            border-top-left-radius: 12px;
+            border-top-right-radius: 12px;
+        }
+
+        .terminal-title {
+            margin-left: 15px;
+            font-size: 0.85rem;
+            color: var(--neon-cyan);
+            opacity: 0.7;
+            letter-spacing: 2px;
+        }
+
+        .terminal-dots span {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 6px;
+        }
+
+        .dot-red {
+            background: #ff5f56;
+        }
+
+        .dot-yellow {
+            background: #ffbd2e;
+        }
+
+        .dot-green {
+            background: #27c93f;
+        }
+
+        .terminal-content {
+            margin-top: 10px;
+            font-size: 1.25rem;
+            line-height: 1.6;
+            color: var(--neon-cyan);
+            text-shadow: 0 0 5px rgba(0, 243, 255, 0.4);
+            font-family: 'Share Tech Mono', monospace;
+        }
+
+        .terminal-content::before {
+            content: "SYSTEM@ER-ZL:~$ ";
+            color: #8892b0;
+        }
+
+        .typing-cursor {
+            display: inline-block;
+            width: 12px;
+            height: 1.2em;
+            background-color: var(--neon-cyan);
+            animation: blink 1s step-end infinite;
+            vertical-align: middle;
+            margin-left: 5px;
+            box-shadow: 0 0 8px var(--neon-cyan);
+        }
+
+        @keyframes blink {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0;
+            }
+        }
+
+        /* Trigger Button */
+        .trigger-btn {
+            margin-top: auto;
+            margin-bottom: 30px;
+            padding: 18px 50px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            font-family: inherit;
+            color: #fff;
+            background: rgba(255, 0, 60, 0.1);
+            border: 2px solid var(--neon-red);
+            border-radius: 6px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 0 20px rgba(255, 0, 60, 0.3), inset 0 0 10px rgba(255, 0, 60, 0.2);
+            text-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
+            z-index: 5;
+        }
+
+        .trigger-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 0, 60, 0.6), transparent);
+            transition: all 0.5s ease;
+            pointer-events: none;
+        }
+
+        .trigger-btn:hover {
+            box-shadow: 0 0 40px rgba(255, 0, 60, 0.8), inset 0 0 20px rgba(255, 0, 60, 0.5);
+            background: rgba(255, 0, 60, 0.2);
+            transform: scale(1.05);
+            text-shadow: 0 0 8px rgba(255, 255, 255, 0.8);
+        }
+
+        .trigger-btn:hover::before {
+            left: 100%;
+        }
+
+        .trigger-btn:active {
+            transform: scale(0.98);
+        }
+
+        /* Emergency Protocol Alert */
+        .emergency-alert {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.9);
+            width: 850px;
+            background: rgba(26, 5, 5, 0.95);
+            border: 2px solid var(--neon-red);
+            padding: 50px;
+            text-align: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 100;
+            box-shadow: 0 0 60px rgba(255, 0, 60, 0.6), inset 0 0 40px rgba(255, 0, 60, 0.4);
+            backdrop-filter: blur(20px);
+            border-radius: 16px;
+        }
+
+        .emergency-alert.active {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+            pointer-events: auto;
+            animation: alert-pulse 0.8s infinite alternate;
+        }
+
+        @keyframes alert-pulse {
+            from {
+                box-shadow: 0 0 60px rgba(255, 0, 60, 0.6), inset 0 0 40px rgba(255, 0, 60, 0.4);
+            }
+
+            to {
+                box-shadow: 0 0 100px rgba(255, 0, 60, 0.9), inset 0 0 60px rgba(255, 0, 60, 0.7);
+            }
+        }
+
+        .alert-title {
+            color: var(--neon-red);
+            font-size: 3rem;
+            margin-bottom: 30px;
+            text-shadow: 0 0 15px var(--neon-red);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            font-weight: bold;
+            letter-spacing: 4px;
+        }
+
+        .alert-message {
+            color: #fff;
+            font-size: 1.8rem;
+            letter-spacing: 3px;
+            line-height: 1.6;
+            text-shadow: 0 2px 10px rgba(255, 255, 255, 0.3);
+        }
+
+        .hologram-scan {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 15px;
+            background: rgba(255, 0, 60, 0.4);
+            box-shadow: 0 0 20px rgba(255, 0, 60, 0.8);
+            animation: holo-scan 3s linear infinite;
+            z-index: 101;
+            pointer-events: none;
+            opacity: 0;
+        }
+
+        .emergency-alert.active .hologram-scan {
+            opacity: 1;
+        }
+
+        @keyframes holo-scan {
+            0% {
+                top: 0;
+                opacity: 0;
+            }
+
+            10% {
+                opacity: 1;
+            }
+
+            90% {
+                opacity: 1;
+            }
+
+            100% {
+                top: 100%;
+                opacity: 0;
+            }
+        }
+
+        /* Emergency borders on body */
+        body.emergency-mode::after {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            border: 6px solid var(--neon-red);
+            box-shadow: inset 0 0 80px rgba(255, 0, 60, 0.4);
+            animation: red-flash 1s infinite alternate;
+            pointer-events: none;
+            z-index: 999;
+        }
+
+        @keyframes red-flash {
+            0% {
+                border-color: rgba(255, 0, 60, 0.5);
+                box-shadow: inset 0 0 80px rgba(255, 0, 60, 0.2);
+            }
+
+            100% {
+                border-color: rgba(255, 0, 60, 1);
+                box-shadow: inset 0 0 150px rgba(255, 0, 60, 0.7);
+                background: rgba(255, 0, 60, 0.05);
+            }
+        }
+
+        .overlay-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(8px);
+            z-index: 15;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s ease;
+        }
+
+        .overlay-bg.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        /* SVGs for Icons */
+        .icon {
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 4px;
+            right: 15px;
+            color: var(--text-main);
+            font-size: 1.8rem;
+            font-weight: bold;
+            cursor: pointer;
+            z-index: 10;
+            transition: color 0.3s;
+        }
+
+        .close-btn:hover {
+            color: var(--neon-pink);
+            text-shadow: 0 0 8px var(--neon-pink);
+        }
+
+        .emergency-close {
+            margin-top: 40px;
+            padding: 12px 40px;
+            background: transparent;
+            border: 2px solid var(--neon-red);
+            color: var(--neon-red);
+            font-family: inherit;
+            font-size: 1.2rem;
+            letter-spacing: 2px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border-radius: 4px;
+        }
+
+        .emergency-close:hover {
+            background: rgba(255, 0, 60, 0.2);
+            box-shadow: 0 0 20px rgba(255, 0, 60, 0.6);
+            color: #fff;
+        }
+
+        .power-status {
+            position: absolute;
+            top: 25px;
+            right: 40px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: rgba(11, 12, 16, 0.85);
+            padding: 10px 20px;
+            border: 1px solid rgba(39, 201, 63, 0.3);
+            border-radius: 6px;
+            color: #27c93f;
+            font-size: 0.9rem;
+            letter-spacing: 2px;
+            font-weight: bold;
+            box-shadow: 0 0 15px rgba(39, 201, 63, 0.1);
+            z-index: 100;
+            transition: all 0.3s ease;
+            animation: ecoPulse 2s infinite alternate;
+        }
+
+        .power-status.active {
+            color: var(--neon-cyan);
+            border-color: var(--neon-cyan);
+            box-shadow: 0 0 20px rgba(0, 243, 255, 0.3), inset 0 0 10px rgba(0, 243, 255, 0.1);
+            animation: none;
+        }
+
+        @keyframes ecoPulse {
+            0% {
+                opacity: 0.8;
+                box-shadow: 0 0 5px rgba(39, 201, 63, 0.1);
+            }
+
+            100% {
+                opacity: 1;
+                box-shadow: 0 0 20px rgba(39, 201, 63, 0.2);
+            }
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background-color: #27c93f;
+            box-shadow: 0 0 10px #27c93f;
+            transition: all 0.3s ease;
+        }
+
+        .power-status.active .status-dot {
+            background-color: var(--neon-cyan);
+            box-shadow: 0 0 15px var(--neon-cyan);
+        }
+
+        .data-pulse.fast {
+            animation: pulse-travel 1.25s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <div class="logo-container">
+            <div class="neon-ring"></div>
+            <img src="../assets/logo.png" alt="ER ZL" class="logo" onerror="this.style.display='none'">
+        </div>
+        <h1>ER Zero Latency | System Architecture v3.0</h1>
+
+        <div class="power-status" id="powerStatus">
+            <div class="status-dot"></div>
+            <span id="statusText">SYSTEM: STANDBY (ECO-MODE)</span>
+        </div>
+    </header>
+
+    <main>
+        <div class="pipeline-wrapper">
+            <div class="pipeline-line">
+                <div class="data-pulse"></div>
+            </div>
+
+            <div class="pipeline-container">
+                <!-- Node 1 -->
+                <div class="node glass-panel" data-node="1" onclick="openNode(1)">
+                    <svg class="icon node-icon" viewBox="0 0 24 24">
+                        <path
+                            d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z">
+                        </path>
+                        <circle cx="12" cy="13" r="3"></circle>
+                    </svg>
+                    <div class="node-title">CCTV SOURCE</div>
+                </div>
+
+                <!-- Node 2 -->
+                <div class="node glass-panel" data-node="2" onclick="openNode(2)">
+                    <svg class="icon node-icon" viewBox="0 0 24 24">
+                        <circle cx="12" cy="7" r="2"></circle>
+                        <circle cx="18" cy="12" r="2"></circle>
+                        <circle cx="6" cy="12" r="2"></circle>
+                        <circle cx="12" cy="17" r="2"></circle>
+                        <path d="M12 9v6"></path>
+                        <path d="M7.5 11l3-3"></path>
+                        <path d="M16.5 11l-3-3"></path>
+                        <path d="M7.5 13l3 3"></path>
+                        <path d="M16.5 13l-3 3"></path>
+                    </svg>
+                    <div class="node-title">MULTIMODAL ENGINE</div>
+                </div>
+
+                <!-- Node 3 -->
+                <div class="node glass-panel" data-node="3" onclick="openNode(3)">
+                    <svg class="icon node-icon" viewBox="0 0 24 24">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                        <path d="M12 8v8M8 12h8"></path>
+                    </svg>
+                    <div class="node-title">MISTRAL CORE</div>
+                </div>
+            </div>
+
+            <div class="info-panel glass-panel" id="infoPanel">
+                <div class="terminal-header">
+                    <div class="terminal-dots">
+                        <span class="dot-red"></span>
+                        <span class="dot-yellow"></span>
+                        <span class="dot-green"></span>
+                    </div>
+                    <div class="terminal-title">DEEP_SCAN.exe</div>
+                    <div class="close-btn" onclick="closeNode()">×</div>
+                </div>
+                <div class="terminal-content">
+                    <span id="typewriter"></span><span class="typing-cursor"></span>
+                </div>
+            </div>
+        </div>
+
+        <button class="trigger-btn" onclick="triggerEmergency()">TRIGGER EMERGENCY PROTOCOL</button>
+    </main>
+
+    <div class="overlay-bg" id="overlay" onclick="closeNode()"></div>
+
+    <div class="emergency-alert" id="emergencyAlert">
+        <div class="hologram-scan"></div>
+        <div class="alert-title">
+            <svg class="icon" viewBox="0 0 24 24"
+                style="stroke: #ff003c; width: 72px; height: 72px; filter: drop-shadow(0 0 10px #ff003c);">
+                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z">
+                </path>
+                <line x1="12" y1="9" x2="12" y2="13"></line>
+                <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+            CRITICAL ALERT
+        </div>
+        <div class="alert-message">ACS DETECTED: JULIAN M. STERLING.<br>TRIGGERING ECG PROTOCOL.</div>
+        <button class="emergency-close" onclick="cancelEmergency()">DISMISS ALARM</button>
+    </div>
+
+    <script>
+        const nodeData = {
+            1: "Real-time 30FPS ingestion. Decoupled Frame-Sync to ensure zero-latency raw stream processing.",
+            2: "Event-Driven Orchestration: The engine remains in Low-Power Idle state, activating full-scale Pose & Face analysis only when a motion trigger is detected. This reduces GPU overhead by up to 85%.",
+            3: "Mistral AI Inference. Correlating patient EHR history with real-time posture markers (Levine's sign) for immediate ACS triage."
+        };
+
+        const typeWriterElement = document.getElementById('typewriter');
+        const infoPanel = document.getElementById('infoPanel');
+        const overlay = document.getElementById('overlay');
+        let typingTimeout;
+
+        function openNode(nodeId) {
+            clearTimeout(typingTimeout);
+            typeWriterElement.textContent = '';
+            infoPanel.classList.add('active');
+            overlay.classList.add('active');
+
+            typeWriter(nodeData[nodeId], 0);
+
+            // Simulation of Event Trigger Activation
+            activateSystem();
+        }
+
+        function closeNode() {
+            infoPanel.classList.remove('active');
+            overlay.classList.remove('active');
+            clearTimeout(typingTimeout);
+
+            deactivateSystem();
+        }
+
+        function activateSystem() {
+            document.getElementById('powerStatus').classList.add('active');
+            document.getElementById('statusText').textContent = 'SYSTEM: ACTIVE (FULL INFERENCE)';
+            document.querySelector('.data-pulse').classList.add('fast');
+        }
+
+        function deactivateSystem() {
+            document.getElementById('powerStatus').classList.remove('active');
+            document.getElementById('statusText').textContent = 'SYSTEM: STANDBY (ECO-MODE)';
+            document.querySelector('.data-pulse').classList.remove('fast');
+        }
+
+        function typeWriter(text, i) {
+            if (i < text.length) {
+                // Ensure text is revealed progressively
+                typeWriterElement.textContent += text.charAt(i);
+
+                // Random typing speed for realistic look
+                const speed = Math.random() * 30 + 10;
+                typingTimeout = setTimeout(() => typeWriter(text, i + 1), speed);
+            }
+        }
+
+        function triggerEmergency() {
+            document.body.classList.add('emergency-mode');
+            document.getElementById('emergencyAlert').classList.add('active');
+            overlay.classList.add('active');
+
+            infoPanel.classList.remove('active');
+            clearTimeout(typingTimeout);
+        }
+
+        function cancelEmergency() {
+            document.body.classList.remove('emergency-mode');
+            document.getElementById('emergencyAlert').classList.remove('active');
+            overlay.classList.remove('active');
+        }
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ER Zero Latency | Finale Animation</title>
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-deep: #050608;
+            --neon-cyan: #00f3ff;
+            --neon-red: #ff003c;
+            --text-main: #e0e6ed;
+            --glass-bg: rgba(15, 20, 25, 0.25);
+            --glass-border: rgba(0, 243, 255, 0.15);
+        }
+
+        body,
+        html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background-color: var(--bg-deep);
+            color: var(--text-main);
+            font-family: 'Share Tech Mono', monospace;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Slowly rising data particles in background */
+        .background {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: -2;
+            background:
+                radial-gradient(circle at 20% 30%, rgba(0, 243, 255, 0.05) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(255, 0, 60, 0.03) 0%, transparent 50%),
+                radial-gradient(circle at 50% 50%, rgba(10, 15, 20, 0.95) 0%, #030406 100%);
+        }
+
+        .scanlines {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0) 50%, rgba(0, 0, 0, 0.15) 50%, rgba(0, 0, 0, 0.15));
+            background-size: 100% 4px;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        .container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            max-width: 900px;
+            z-index: 10;
+        }
+
+        /* -------------------------------------------
+           T+0s & T+1.2s: THE AVATAR STAGE
+        ------------------------------------------- */
+        .avatar-stage {
+            position: relative;
+            width: 180px;
+            height: 180px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 50px;
+
+            /* T+0s Pop In */
+            opacity: 0;
+            transform: scale(0);
+            animation: avatarPop 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        @keyframes avatarPop {
+            0% {
+                opacity: 0;
+                transform: scale(0.2);
+            }
+
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .reactor-ring-1,
+        .reactor-ring-2 {
+            position: absolute;
+            border-radius: 50%;
+            box-shadow: 0 0 20px rgba(0, 243, 255, 0.5), inset 0 0 15px rgba(0, 243, 255, 0.3);
+            border: 2px solid transparent;
+            opacity: 0;
+        }
+
+        .reactor-ring-1 {
+            width: 100%;
+            height: 100%;
+            border-top-color: var(--neon-cyan);
+            border-bottom-color: var(--neon-cyan);
+            /* Engine Spin */
+            animation: ringReveal 0.3s ease forwards, spin 1.5s linear infinite;
+        }
+
+        .reactor-ring-2 {
+            width: 140px;
+            height: 140px;
+            border-left-color: rgba(0, 243, 255, 0.8);
+            border-right-color: rgba(0, 243, 255, 0.8);
+            border-style: dashed;
+            /* Reverse Engine Spin */
+            animation: ringReveal 0.3s ease forwards, spin-reverse 2s linear infinite;
+        }
+
+        @keyframes ringReveal {
+            to {
+                opacity: 1;
+            }
+        }
+
+        @keyframes spin {
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        @keyframes spin-reverse {
+            100% {
+                transform: rotate(-360deg);
+            }
+        }
+
+        .logo {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            object-fit: contain;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px;
+            border: 1px solid rgba(0, 243, 255, 0.3);
+            z-index: 5;
+
+            /* T+1.2s Soft blur-to-clear fade-in */
+            opacity: 0;
+            filter: blur(15px);
+            animation: logoFadeIn 1.5s ease-out forwards 1.2s;
+        }
+
+        @keyframes logoFadeIn {
+            0% {
+                opacity: 0;
+                filter: blur(15px);
+            }
+
+            100% {
+                opacity: 1;
+                filter: blur(0);
+            }
+        }
+
+        /* -------------------------------------------
+           T+3.0s: LINE 1 - THE IDENTITY 
+        ------------------------------------------- */
+        .identity-text {
+            font-size: 2.8rem;
+            font-weight: bold;
+            letter-spacing: 5px;
+            text-transform: uppercase;
+            color: #fff;
+            margin-bottom: 10px;
+
+            /* T+3.0s Cyber-Glitch & Slide-in */
+            opacity: 0;
+            transform: translateX(-100px);
+            animation: cyberGlitchReveal 1.2s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards 3.0s;
+        }
+
+        @keyframes cyberGlitchReveal {
+            0% {
+                opacity: 0;
+                transform: translateX(-100px);
+                clip-path: inset(0 0 0 0);
+                text-shadow: none;
+            }
+
+            15% {
+                opacity: 1;
+                transform: translateX(-60px);
+                clip-path: inset(30% 0 50% 0);
+                text-shadow: 6px 0 var(--neon-red), -6px 0 var(--neon-cyan);
+            }
+
+            20% {
+                transform: translateX(-40px);
+                clip-path: inset(10% 0 80% 0);
+                text-shadow: -6px 0 var(--neon-red), 6px 0 var(--neon-cyan);
+            }
+
+            25% {
+                transform: translateX(-20px);
+                clip-path: inset(60% 0 20% 0);
+                text-shadow: 4px -4px var(--neon-red), -4px 4px var(--neon-cyan);
+            }
+
+            30% {
+                transform: translateX(-10px);
+                clip-path: inset(0 0 0 0);
+                text-shadow: none;
+            }
+
+            35% {
+                transform: translateX(-5px);
+                clip-path: inset(80% 0 5% 0);
+                text-shadow: 2px 2px var(--neon-red), -2px -2px var(--neon-cyan);
+            }
+
+            45% {
+                transform: translateX(0);
+                clip-path: inset(0 0 0 0);
+                text-shadow: none;
+            }
+
+            50% {
+                clip-path: inset(20% 0 70% 0);
+                text-shadow: -5px 0 var(--neon-red), 5px 0 var(--neon-cyan);
+            }
+
+            55% {
+                clip-path: inset(0 0 0 0);
+                text-shadow: none;
+            }
+
+            100% {
+                opacity: 1;
+                transform: translateX(0);
+                text-shadow: 0 0 15px rgba(0, 243, 255, 0.5);
+                clip-path: inset(0 0 0 0);
+            }
+        }
+
+        /* -------------------------------------------
+           T+4.2s: LINE 2 - THE TITLE
+        ------------------------------------------- */
+        .title-container {
+            margin-bottom: 45px;
+            height: 1.6rem;
+            /* Reserve layout space */
+        }
+
+        .typewriter-text {
+            font-size: 1.4rem;
+            color: var(--neon-cyan);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            text-shadow: 0 0 10px rgba(0, 243, 255, 0.6);
+
+            display: inline-block;
+            overflow: hidden;
+            white-space: nowrap;
+            vertical-align: top;
+            border-right: .15em solid transparent;
+
+            width: 0;
+            opacity: 0;
+
+            /* T+4.2s Mechanical Typewriter Reveal */
+            animation:
+                showTextType 0.01s forwards 4.2s,
+                typingEngine 1.2s steps(27, end) forwards 4.2s,
+                blinkCaret 0.4s step-end 4 4.2s,
+                hideCaret 0.01s forwards 5.8s;
+        }
+
+        @keyframes showTextType {
+            to {
+                opacity: 1;
+                border-color: var(--neon-cyan);
+            }
+        }
+
+        /* 26.5ch optimally fits the string with 2px letter spacing */
+        @keyframes typingEngine {
+            from {
+                width: 0;
+            }
+
+            to {
+                width: 26.5ch;
+            }
+        }
+
+        @keyframes blinkCaret {
+
+            from,
+            to {
+                border-color: transparent;
+            }
+
+            50% {
+                border-color: var(--neon-cyan);
+            }
+        }
+
+        @keyframes hideCaret {
+            to {
+                border-right-color: transparent;
+            }
+        }
+
+        /* -------------------------------------------
+           T+5.5s: LINE 3 - THE MISSION
+        ------------------------------------------- */
+        .mission-text {
+            font-size: 1.25rem;
+            color: #d1d5db;
+            text-transform: uppercase;
+            background: linear-gradient(180deg, rgba(15, 20, 25, 0.6), rgba(10, 15, 20, 0.2));
+            padding: 15px 40px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            margin-bottom: 50px;
+
+            /* T+5.5s Letter-Tracking Expansion */
+            opacity: 0;
+            animation: trackingExpand 1.5s cubic-bezier(0.215, 0.610, 0.355, 1.000) forwards 5.5s;
+        }
+
+        @keyframes trackingExpand {
+            0% {
+                opacity: 0;
+                letter-spacing: -6px;
+                transform: scale(0.9);
+                text-shadow: 0 0 0 transparent;
+            }
+
+            100% {
+                opacity: 1;
+                letter-spacing: 3px;
+                transform: scale(1);
+                text-shadow: 0 2px 5px rgba(0, 0, 0, 0.8);
+            }
+        }
+
+        /* -------------------------------------------
+           T+7.0s: LINE 4 - THE IMPACT
+        ------------------------------------------- */
+        .impact-container {
+            position: relative;
+            padding: 20px 60px;
+            background: rgba(255, 0, 60, 0.03);
+            border-top: 1px solid rgba(255, 0, 60, 0.3);
+            border-bottom: 1px solid rgba(255, 0, 60, 0.3);
+
+            /* T+7.0s Red Alert Pulse Fade In Container */
+            opacity: 0;
+            animation: fadeContainer 1s ease forwards 7.0s;
+        }
+
+        @keyframes fadeContainer {
+            to {
+                opacity: 1;
+            }
+        }
+
+        .impact-text {
+            font-size: 1.5rem;
+            color: var(--neon-red);
+            letter-spacing: 4px;
+            text-transform: uppercase;
+
+            /* T+7.0s Red Alert Pulse Effect */
+            opacity: 0;
+            animation: redAlertPulseReveal 2.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards 7.0s;
+        }
+
+        @keyframes redAlertPulseReveal {
+            0% {
+                opacity: 0;
+                filter: blur(25px);
+                transform: scale(1.15);
+                text-shadow: 0 0 50px var(--neon-red);
+            }
+
+            40% {
+                opacity: 0.8;
+                filter: blur(5px);
+                transform: scale(1.02);
+                text-shadow: 0 0 25px var(--neon-red);
+            }
+
+            70% {
+                opacity: 1;
+                filter: blur(0px);
+                transform: scale(1);
+                text-shadow: 0 0 40px rgba(255, 0, 60, 0.9), 0 0 20px rgba(255, 0, 60, 0.5);
+            }
+
+            100% {
+                opacity: 1;
+                filter: blur(0px);
+                transform: scale(1);
+                text-shadow: 0 0 20px rgba(255, 0, 60, 0.8), 0 0 10px rgba(255, 0, 60, 0.5);
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="background"></div>
+    <div class="scanlines"></div>
+
+    <div class="container">
+
+        <!-- T+0s & T+1.2s -->
+        <div class="avatar-stage">
+            <div class="reactor-ring-1"></div>
+            <div class="reactor-ring-2"></div>
+            <img src="../assets/logo.png" alt="ER ZL Core" class="logo" onerror="this.style.display='none'">
+        </div>
+
+        <!-- T+3.0s -->
+        <div class="identity-text">Dr. Mohamed Fawzi, MBBS</div>
+
+        <!-- T+4.2s -->
+        <div class="title-container">
+            <div class="typewriter-text">Multimodal AI Architect</div>
+        </div>
+
+        <!-- T+5.5s -->
+        <div class="mission-text">
+            ER ZERO LATENCY: Saving Lives with Zero Latency.
+        </div>
+
+        <!-- T+7.0s -->
+        <div class="impact-container">
+            <div class="impact-text">
+                "We don't just monitor; we predict and intervene."
+            </div>
+        </div>
+
+    </div>
+
+</body>
+
+</html>
