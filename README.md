@@ -90,3 +90,4 @@ The interface is an unapologetic fusion of Cyberpunk aesthetics and high-end Med
 **Dr. Mohamed Fawzi, MBBS** | *AI Solutions Architect*
 
 *"Redefining the boundaries of clinical intelligence through synchronized multimodality."*
+### 📺 [Watch the Project Demo Video](https://youtu.be/gyr2oWzzMWU?si=YeaepzdqVICxQ7DN)
